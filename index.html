@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>WanderMate</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ff-sora: 'Sora', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+      --ff-dm: 'DM Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+      --teal: #5ee8c0;
+      --teal-bg: rgba(94,232,192,0.12);
+      --teal-border: rgba(94,232,192,0.25);
+      --amber: #ffb450;
+      --blue: #64a0ff;
+      --pink: #ff78a0;
+      --card-bg: rgba(255,255,255,0.04);
+      --card-border: rgba(255,255,255,0.08);
+      --text-primary: #ffffff;
+      --text-secondary: rgba(255,255,255,0.55);
+      --text-muted: rgba(255,255,255,0.35);
+      --bg: #0a0f1e;
+      --bg2: #0d1426;
+      --divider: rgba(255,255,255,0.07);
+    }
+
+    html, body {
+      height: 100%;
+      background: #060b18;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      font-family: var(--ff-dm);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wm-label {
+      font-size: 11px;
+      color: rgba(255,255,255,0.35);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      font-family: var(--ff-dm);
+    }
+
+    /* Phone frame */
+    .phone {
+      width: 320px;
+      height: 640px;
+      border-radius: 36px;
+      border: 2px solid rgba(255,255,255,0.12);
+      background: var(--bg);
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Screens */
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      background: var(--bg);
+    }
+    .screen.active { display: flex; }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 20px 4px;
+      flex-shrink: 0;
+    }
+    .status-time {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+      font-family: var(--ff-sora);
+    }
+    .status-dot {
+      width: 14px; height: 7px;
+      border-radius: 2px;
+      border: 1px solid rgba(255,255,255,0.5);
+      position: relative;
+    }
+    .status-dot::after {
+      content: '';
+      position: absolute;
+      left: 1px; top: 1px;
+      width: 8px; height: 5px;
+      background: rgba(255,255,255,0.65);
+      border-radius: 1px;
+    }
+
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .scroll-area::-webkit-scrollbar { display: none; }
+
+    /* Nav bar */
+    .nav-bar {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 10px 8px 14px;
+      border-top: 0.5px solid var(--divider);
+      background: var(--bg2);
+      flex-shrink: 0;
+    }
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      padding: 4px 10px;
+      border-radius: 12px;
+    }
+    .nav-icon { font-size: 16px; opacity: 0.4; color: var(--text-primary); }
+    .nav-text { font-size: 9px; color: rgba(255,255,255,0.4); font-family: var(--ff-dm); }
+    .nav-item.active .nav-icon { opacity: 1; color: var(--teal); }
+    .nav-item.active .nav-text { color: var(--teal); }
+
+    /* Cards */
+    .card {
+      background: var(--card-bg);
+      border: 0.5px solid var(--card-border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    /* Tags */
+    .tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 500;
+      font-family: var(--ff-dm);
+    }
+    .tag-teal { background: var(--teal-bg); color: var(--teal); }
+    .tag-amber { background: rgba(255,180,80,0.15); color: var(--amber); }
+    .tag-blue { background: rgba(100,160,255,0.15); color: var(--blue); }
+    .tag-pink { background: rgba(255,120,160,0.15); color: var(--pink); }
+    .tag-gray { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.45); }
+
+    /* Buttons */
+    .btn-primary {
+      background: var(--teal);
+      color: var(--bg);
+      border: none;
+      border-radius: 14px;
+      padding: 13px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: var(--ff-dm);
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn-ghost {
+      background: rgba(255,255,255,0.06);
+      color: var(--text-primary);
+      border: 0.5px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      padding: 13px;
+      font-size: 13px;
+      font-family: var(--ff-dm);
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn-sm {
+      background: var(--teal-bg);
+      color: var(--teal);
+      border: 0.5px solid var(--teal-border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 10px;
+      cursor: pointer;
+      font-family: var(--ff-dm);
+      white-space: nowrap;
+    }
+
+    /* Avatar */
+    .avatar {
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    /* Misc */
+    .section-title {
+      font-size: 10px;
+      color: rgba(255,255,255,0.38);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin: 0 0 10px;
+      font-family: var(--ff-sora);
+    }
+    .h-line { height: 0.5px; background: var(--divider); margin: 12px 0; }
+    .badge-v {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 8px;
+      background: var(--teal-bg);
+      font-size: 9px;
+      color: var(--teal);
+      font-family: var(--ff-dm);
+    }
+    .star { color: var(--amber); font-size: 11px; }
+
+    /* Thumb nav */
+    .thumbs {
+      display: flex;
+      gap: 8px;
+      padding: 0;
+      justify-content: center;
+      flex-wrap: wrap;
+      max-width: 360px;
+    }
+    .thumb {
+      width: 48px; height: 80px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(255,255,255,0.1);
+      background: #0d1426;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .thumb.active { border-color: var(--teal); }
+    .thumb-icon { font-size: 16px; }
+    .thumb-name { font-size: 8px; color: rgba(255,255,255,0.45); text-align: center; line-height: 1.2; padding: 0 4px; font-family: var(--ff-dm); }
+    .thumb.active .thumb-name { color: var(--teal); }
+
+    /* Wishlist cards */
+    .wish-card {
+      flex-shrink: 0;
+      width: 86px; height: 106px;
+      border-radius: 14px;
+      background: var(--card-bg);
+      border: 0.5px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 10px;
+      position: relative;
+      cursor: pointer;
+    }
+    .wish-card .wi { position: absolute; top: 8px; left: 8px; font-size: 20px; }
+    .wish-card .wn { font-size: 11px; font-weight: 500; color: var(--text-primary); font-family: var(--ff-dm); }
+    .wish-card .wc { font-size: 9px; color: var(--text-muted); font-family: var(--ff-dm); }
+  </style>
+</head>
+<body>
+
+<p class="wm-label">WanderMate — 인터랙티브 프로토타입</p>
+
+<div class="phone" id="phone">
+
+  <!-- S1: 스타일 진단 -->
+  <div class="screen active" id="s1">
+    <div class="status-bar">
+      <span class="status-time">9:41</span>
+      <div class="status-dot"></div>
+    </div>
+    <div class="scroll-area" style="padding:12px 20px 20px;">
+      <div style="text-align:center; padding:20px 0 24px;">
+        <div style="font-size:30px; margin-bottom:10px;">🧭</div>
+        <div style="font-family:var(--ff-sora); font-size:21px; font-weight:600; color:var(--text-primary); line-height:1.35;">나의 여행 스타일은<br>어떤가요?</div>
+        <div style="font-size:12px; color:var(--text-muted); margin-top:8px; font-family:var(--ff-dm);">AI가 맞는 동행을 찾아드릴게요</div>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <div class="section-title">여행 페이스</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="card" style="cursor:pointer; text-align:center; border-color:var(--teal-border);" onclick="sel(this)">
+            <div style="font-size:20px;">🐢</div>
+            <div style="font-size:11px; color:var(--text-primary); margin-top:5px; font-family:var(--ff-dm);">느긋하게</div>
+          </div>
+          <div class="card" style="cursor:pointer; text-align:center;" onclick="sel(this)">
+            <div style="font-size:20px;">⚡</div>
+            <div style="font-size:11px; color:var(--text-secondary); margin-top:5px; font-family:var(--ff-dm);">빽빽하게</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <div class="section-title">관심사</div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <span class="tag tag-teal" style="cursor:pointer;">맛집 탐방</span>
+          <span class="tag tag-amber" style="cursor:pointer;">미술관·전시</span>
+          <span class="tag tag-blue" style="cursor:pointer;">자연·트레킹</span>
+          <span class="tag tag-gray" style="cursor:pointer;">쇼핑</span>
+          <span class="tag tag-pink" style="cursor:pointer;">야경·포토스팟</span>
+          <span class="tag tag-gray" style="cursor:pointer;">카페 투어</span>
+        </div>
+      </div>
+
+      <div style="margin-bottom:22px;">
+        <div class="section-title">예산 (1일 기준)</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+          <div class="card" style="cursor:pointer; text-align:center; padding:10px;" onclick="sel(this)">
+            <div style="font-size:10px; color:var(--text-muted); font-family:var(--ff-dm);">절약형</div>
+            <div style="font-size:11px; color:var(--text-primary); font-weight:500; margin-top:2px; font-family:var(--ff-dm);">~5만원</div>
+          </div>
+          <div class="card" style="cursor:pointer; text-align:center; padding:10px; border-color:var(--teal-border);" onclick="sel(this)">
+            <div style="font-size:10px; color:var(--text-muted); font-family:var(--ff-dm);">보통</div>
+            <div style="font-size:11px; color:var(--text-primary); font-weight:500; margin-top:2px; font-family:var(--ff-dm);">~15만원</div>
+          </div>
+          <div class="card" style="cursor:pointer; text-align:center; padding:10px;" onclick="sel(this)">
+            <div style="font-size:10px; color:var(--text-muted); font-family:var(--ff-dm);">자유롭게</div>
+            <div style="font-size:11px; color:var(--text-primary); font-weight:500; margin-top:2px; font-family:var(--ff-dm);">제한없음</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="goTo(2)">AI 스타일 분석 완료 →</button>
+    </div>
+  </div>
+
+  <!-- S2: 홈 -->
+  <div class="screen" id="s2">
+    <div class="status-bar">
+      <span class="status-time">9:41</span>
+      <div class="status-dot"></div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 20px 0; flex-shrink:0;">
+      <div>
+        <div style="font-size:11px; color:var(--text-muted); font-family:var(--ff-dm);">안녕하세요 👋</div>
+        <div style="font-family:var(--ff-sora); font-size:18px; font-weight:600; color:var(--text-primary);">세종님</div>
+      </div>
+      <div class="avatar" style="background:var(--teal-bg); color:var(--teal); width:34px; height:34px; font-size:13px; font-family:var(--ff-dm);">세</div>
+    </div>
+    <div class="scroll-area" style="padding:14px 20px 8px;">
+      <div class="card" style="margin-bottom:14px; background:rgba(94,232,192,0.05); border-color:var(--teal-border);">
+        <div style="font-size:10px; color:var(--teal); margin-bottom:8px; font-family:var(--ff-dm);">✦ AI 추천 동행</div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="avatar" style="background:rgba(255,120,160,0.2); color:var(--pink); width:40px; height:40px; font-size:15px; font-family:var(--ff-dm);">지</div>
+          <div style="flex:1;">
+            <div style="font-size:13px; font-weight:500; color:var(--text-primary); font-family:var(--ff-dm);">지은님과 일치율 94%</div>
+            <div style="font-size:10px; color:var(--text-muted); margin-top:2px; font-family:var(--ff-dm);">도쿄 · 3월 28일–4월 2일 · 맛집·포토스팟</div>
+          </div>
+        </div>
+        <button class="btn-primary" style="margin-top:12px; padding:10px; font-size:12px;" onclick="goTo(4)">동행 프로필 보기 →</button>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <div class="section-title" style="margin:0;">위시리스트</div>
+          <span style="font-size:10px; color:var(--teal); cursor:pointer; font-family:var(--ff-dm);">전체보기</span>
+        </div>
+        <div style="display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding-bottom:4px; -webkit-overflow-scrolling:touch;">
+          <div class="wish-card" onclick="goTo(3)">
+            <div class="wi">🗼</div>
+            <div class="wn">도쿄</div>
+            <div class="wc">일본</div>
+          </div>
+          <div class="wish-card">
+            <div class="wi">🏖️</div>
+            <div class="wn">다낭</div>
+            <div class="wc">베트남</div>
+          </div>
+          <div class="wish-card">
+            <div class="wi">🎭</div>
+            <div class="wn">방콕</div>
+            <div class="wc">태국</div>
+          </div>
+          <div class="wish-card" style="background:rgba(94,232,192,0.05); border:1px dashed var(--teal-border); align-items:center; justify-content:center; gap:5px;">
+            <div style="font-size:20px; color:var(--teal);">+</div>
+            <div style="font-size:9px; color:var(--teal); font-family:var(--ff-dm);">추가</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">여행 피드</div>
+        <div class="card" style="margin-bottom:8px;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+            <div class="avatar" style="background:rgba(100,160,255,0.2); color:var(--blue); width:28px; height:28px; font-size:11px; font-family:var(--ff-dm);">민</div>
+            <div>
+              <div style="font-size:12px; font-weight:500; color:var(--text-primary); font-family:var(--ff-dm);">민준님의 오사카 여행</div>
+              <div style="font-size:9px; color:var(--text-muted); font-family:var(--ff-dm);">3일 전</div>
+            </div>
+          </div>
+          <div style="font-size:12px; color:var(--text-secondary); line-height:1.55; font-family:var(--ff-dm);">도톤보리 야경은 진짜 인생샷 각이에요. 다음에 또 오고 싶다 🍜</div>
+          <div style="margin-top:8px; display:flex; gap:5px;">
+            <span class="tag tag-blue">오사카</span>
+            <span class="tag tag-amber">맛집</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item active" onclick="goTo(2)"><div class="nav-icon">⌂</div><div class="nav-text">홈</div></div>
+      <div class="nav-item" onclick="goTo(3)"><div class="nav-icon">✦</div><div class="nav-text">일정</div></div>
+      <div class="nav-item" onclick="goTo(4)"><div class="nav-icon">◎</div><div class="nav-text">동행</div></div>
+      <div class="nav-item" onclick="goTo(6)"><div class="nav-icon">◷</div><div class="nav-text">체크인</div></div>
+      <div class="nav-item" onclick="goTo(5)"><div class="nav-icon">☻</div><div class="nav-text">프로필</div></div>
+    </div>
+  </div>
+
+  <!-- S3: AI 일정 생성 -->
+  <div class="screen" id="s3">
+    <div class="status-bar">
+      <span class="status-time">9:41</span>
+      <div class="status-dot"></div>
+    </div>
+    <div style="padding:8px 20px 0; display:flex; align-items:center; gap:8px; flex-shrink:0;">
+      <span style="color:var(--text-secondary); font-size:16px; cursor:pointer;" onclick="goTo(2)">←</span>
+      <div style="font-family:var(--ff-sora); font-size:16px; font-weight:600; color:var(--text-primary);">AI 일정 생성</div>
+    </div>
+    <div class="scroll-area" style="padding:12px 20px 20px;">
+      <div class="card" style="margin-bottom:10px; background:rgba(94,232,192,0.04); border-color:var(--teal-border);">
+        <div style="font-size:10px; color:var(--teal); margin-bottom:6px; font-family:var(--ff-dm);">여행 도시</div>
+        <div style="font-size:18px; font-weight:600; color:var(--text-primary); font-family:var(--ff-sora);">🗼 도쿄, 일본</div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+        <div class="card">
+          <div style="font-size:10px; color:var(--text-muted); margin-bottom:4px; font-family:var(--ff-dm);">IN</div>
+          <div style="font-size:13px; font-weight:500; color:var(--text-primary); font-family:var(--ff-dm);">3월 28일</div>
+          <div style="font-size:10px; color:var(--text-muted); font-family:var(--ff-dm);">14:30 도착</div>
+        </div>
+        <div class="card">
+          <div style="font-size:10px; color:var(--text-muted); margin-bottom:4px; font-family:var(--ff-dm);">OUT</div>
+          <div style="font-size:13px; font-weight:500; color:var(--text-primary); font-family:var(--ff-dm);">4월 2일</div>
+          <div style="font-size:10px; color:var(--text-muted); font-family:var(--ff-dm);">10:00 출발</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:10px;">
+        <div style="font-size:10px; color:var(--text-muted); margin-bottom:6px; font-family:var(--ff-dm);">꼭 가고 싶은 곳</div>
+        <div style="display:flex; flex-wrap:wrap; gap:5px;">
+          <span class="tag tag-teal">시부야 스크램블</span>
+          <span class="tag tag-amber">츠키지 시장</span>
+          <span class="tag tag-blue">아키하바라</span>
+          <span class="tag tag-gray" style="cursor:pointer;">+ 추가</span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:10px;">
+        <div style="font-size:10px; color:var(--text-muted); margin-bottom:4px; font-family:var(--ff-dm);">숙소</div>
+        <div style="font-size:13px; color:var(--text-primary); font-family:var(--ff-dm);">신주쿠 게스트하우스</div>
+        <div style="font-size:10px; color:var(--text-muted); margin-top:2px; font-family:var(--ff-dm);">신주쿠구 기준 최적 동선 반영</div>
+      </div>
+
+      <div style="background:rgba(94,232,192,0.05); border:0.5px solid var(--teal-border); border-radius:16px; padding:14px; margin-bottom:10px;">
+        <div style="font-size:10px; color:var(--teal); margin-bottom:10px; font-family:var(--ff-dm);">✦ AI 생성 일정 미리보기</div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; gap:10px;">
+            <div style="width:36px; font-size:10px; color:var(--text-muted); flex-shrink:0; padding-top:1px; font-family:var(--ff-dm);">Day 1</div>
+            <div style="font-size:11px; color:var(--text-secondary); line-height:1.6; font-family:var(--ff-dm);">도착 후 신주쿠 오코노미야키 → 시부야 야경 산책</div>
+          </div>
+          <div class="h-line"></div>
+          <div style="display:flex; gap:10px;">
+            <div style="width:36px; font-size:10px; color:var(--text-muted); flex-shrink:0; padding-top:1px; font-family:var(--ff-dm);">Day 2</div>
+            <div style="font-size:11px; color:var(--text-secondary); line-height:1.6; font-family:var(--ff-dm);">츠키지 시장 아침 → 하라주쿠 → 오모테산도 카페</div>
+          </div>
+          <div class="h-line"></div>
+          <div style="display:flex; gap:10px;">
+            <div style="width:36px; font-size:10px; color:var(--text-muted); flex-shrink:0; padding-top:1px; font-family:var(--ff-dm);">Day 3</div>
+            <div style="font-size:11px; color:var(--text-secondary); line-height:1.6; font-family:var(--ff-dm);">아사쿠사 → 아키하바라 → 우에노공원 석양</div>
+          </div>
+          <div style="text-align:center; font-size:10px; color:var(--text-muted); margin-top:2px; font-family:var(--ff-dm);">+ 2일 더 보기</div>
+        </div>
+      </div>
+
+      <button class="btn-primary" style="margin-bottom:8px;" onclick="goTo(4)">이 일정으로 동행 찾기 →</button>
+      <button class="btn-ghost" style="font-size:12px; padding:11px;">일정 저장</button>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item" onclick="goTo(2)"><div class="nav-icon">⌂</div><div class="nav-text">홈</div></div>
+      <div class="nav-item active" onclick="goTo(3)"><div class="nav-icon">✦</div><div class="nav-text">일정</div></div>
+      <div class="nav-item" onclick="goTo(4)"><div class="nav-icon">◎</div><div class="nav-text">동행</div></div>
+      <div class="nav-item" onclick="goTo(6)"><div class="nav-icon">◷</div><div class="nav-text">체크인</div></div>
+      <div class="nav-item" onclick="goTo(5)"><div class="nav-icon">☻</div><div class="nav-text">프로필</div></div>
+    </div>
+  </div>
+
+  <!-- S4: 동행 매칭 -->
+  <div class="screen" id="s4">
+    <div class="status-bar">
+      <span class="status-time">9:41</span>
+      <div class="status-dot"></div>
+    </div>
+    <div style="padding:8px 20px 10px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
+      <div style="font-family:var(--ff-sora); font-size:16px; font-weight:600; color:var(--text-primary);">동행 매칭</div>
+      <span class="tag tag-teal" style="font-size:9px;">도쿄 · 3/28–4/2</span>
+    </div>
+    <div class="scroll-area" style="padding:0 20px 8px;">
+      <div class="card" style="margin-bottom:10px; border-color:rgba(94,232,192,0.3); background:rgba(94,232,192,0.03);">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
+          <div style="display:flex; gap:10px; align-items:center;">
+            <div class="avatar" style="background:rgba(255,120,160,0.2); color:var(--pink); width:40px; height:40px; font-size:15px; font-family:var(--ff-dm);">지</div>
+            <div>
+              <div style="display:flex; align-items:center; gap:5px;">
+                <span style="font-size:13px; font-weight:500; color:var(--text-primary); font-family:var(--ff-dm);">김지은</span>
+                <span class="badge-v">✓ 인증</span>
+              </div>
+              <div style="font-size:10px; color:var(--text-muted); margin-top:2px; font-family:var(--ff-dm);">27세 · 여성</div>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:18px; font-weight:600; color:var(--teal); font-family:var(--ff-sora);">94%</div>
+            <div style="font-size:9px; color:var(--text-muted); font-family:var(--ff-dm);">스타일 일치</div>
+          </div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;">
+          <span class="tag tag-teal">맛집 탐방</span>
+          <span class="tag tag-pink">포토스팟</span>
+          <span class="tag tag-amber">카페 투어</span>
+        </div>
+        <div class="h-line"></div>
+        <div style="font-size:11px; color:var(--text-secondary); line-height:1.55; margin-bottom:10px; font-family:var(--ff-dm);">"도쿄 처음 가는데 같이 맛집 투어하실 분 찾아요! 느긋하게 구경하는 편이에요 😊"</div>
+        <div style="display:flex; align-items:center; gap:4px; margin-bottom:10px;">
+          <span class="star">★</span>
+          <span style="font-size:11px; color:var(--text-secondary); font-family:var(--ff-dm);">4.8</span>
+          <span style="font-size:10px; color:var(--text-muted); font-family:var(--ff-dm);">(12회)</span>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button class="btn-ghost" style="padding:10px; font-size:12px;" onclick="goTo(5)">프로필 보기</button>
+          <button class="btn-primary" style="padding:10px; font-size:12px;">동행 요청 →</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
+          <div style="display:flex; gap:10px; align-items:center;">
+            <div class="avatar" style="background:rgba(100,160,255,0.2); color:var(--blue); width:40px; height:40px; font-size:15px; font-family:var(--ff-dm);">수</div>
+            <div>
+              <div style="display:flex; align-items:center; gap:5px;">
+                <span style="font-size:13px; font-weight:500; color:var(--text-primary); font-family:var(--ff-dm);">박수연</span>
+                <span class="badge-v">✓ 인증</span>
+              </div>
+              <div style="font-size:10px; color:var(--text-muted); margin-top:2px; font-family:var(--ff-dm);">25세 · 여성</div>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:18px; font-weight:600; color:var(--blue); font-family:var(--ff-sora);">87%</div>
+            <div style="font-size:9px; color:var(--text-muted); font-family:var(--ff-dm);">스타일 일치</div>
+          </div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
+          <span class="tag tag-blue">자연·트레킹</span>
+          <span class="tag tag-teal">맛집 탐방</span>
+        </div>
+        <div style="font-size:11px; color:var(--text-secondary); line-height:1.55; font-family:var(--ff-dm);">"3월 말 도쿄 여행 계획 중이에요. 하이킹도 좋고 맛집도 좋아요!"</div>
+        <div style="margin-top:8px; display:flex; align-items:center; gap:4px;">
+          <span class="star">★</span>
+          <span style="font-size:11px; color:var(--text-secondary); font-family:var(--ff-dm);">4.6</span>
+          <span style="font-size:10px; color:var(--text-muted); font-family:var(--ff-dm);">(8회)</span>
+        </div>
+      </div>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item" onclick="goTo(2)"><div class="nav-icon">⌂</div><div class="nav-text">홈</div></div>
+      <div class="nav-item" onclick="goTo(3)"><div class="nav-icon">✦</div><div class="nav-text">일정</div></div>
+      <div class="nav-item active" onclick="goTo(4)"><div class="nav-icon">◎</div><div class="nav-text">동행</div></div>
+      <div class="nav-item" onclick="goTo(6)"><div class="nav-icon">◷</div><div class="nav-text">체크인</div></div>
+      <div class="nav-item" onclick="goTo(5)"><div class="nav-icon">☻</div><div class="nav-text">프로필</div></div>
+    </div>
+  </div>
+
+  <!-- S5: 프로필 -->
+  <div class="screen" id="s5">
+    <div class="status-bar">
+      <span class="status-time">9:41</span>
+      <div class="status-dot"></div>
+    </div>
+    <div style="padding:8px 20px 14px; flex-shrink:0;">
+      <div style="font-family:var(--ff-sora); font-size:16px; font-weight:600; color:var(--text-primary); margin-bottom:14px;">내 프로필</div>
+      <div style="display:flex; align-items:center; gap:14px; margin-bottom:14px;">
+        <div class="avatar" style="background:var(--teal-bg); color:var(--teal); width:56px; height:56px; font-size:22px; font-family:var(--ff-dm);">세</div>
+        <div>
+          <div style="font-size:16px; font-weight:600; color:var(--text-primary); font-family:var(--ff-sora);">홍세종</div>
+          <div style="display:flex; align-items:center; gap:6px; margin-top:4px;">
+            <span class="badge-v">✓ 본인 인증</span>
+            <span style="font-size:10px; color:var(--text-muted); font-family:var(--ff-dm);">여권 검토중</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:4px; margin-top:4px;">
+            <span class="star">★</span>
+            <span style="font-size:12px; color:var(--text-secondary); font-weight:500; font-family:var(--ff-dm);">4.9</span>
+            <span style="font-size:10px; color:var(--text-muted); font-family:var(--ff-dm);">동행 5회</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="scroll-area" style="padding:0 20px 8px;">
+      <div class="card" style="margin-bottom:10px;">
+        <div class="section-title">여행 스타일</div>
+        <div style="display:flex; flex-wrap:wrap; gap:5px;">
+          <span class="tag tag-teal">맛집 탐방</span>
+          <span class="tag tag-amber">미술관·전시</span>
+          <span class="tag tag-pink">야경·포토스팟</span>
+        </div>
+        <div class="h-line"></div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <div style="font-size:10px; color:var(--text-muted); font-family:var(--ff-dm);">여행 페이스</div>
+            <div style="font-size:12px; color:var(--text-primary); margin-top:2px; font-family:var(--ff-dm);">🐢 느긋하게</div>
+          </div>
+          <div>
+            <div style="font-size:10px; color:var(--text-muted); font-family:var(--ff-dm);">예산</div>
+            <div style="font-size:12px; color:var(--text-primary); margin-top:2px; font-family:var(--ff-dm);">~15만원/일</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:10px;">
+        <div class="section-title">여행 기록</div>
+        <div style="display:flex; gap:8px;">
+          <div style="flex-shrink:0; width:70px; height:80px; border-radius:12px; background:var(--card-bg); border:0.5px solid var(--card-border); display:flex; flex-direction:column; justify-content:flex-end; padding:8px; position:relative;">
+            <div style="position:absolute; top:6px; left:6px; font-size:18px;">🗼</div>
+            <div style="font-size:10px; font-weight:500; color:var(--text-primary); font-family:var(--ff-dm);">도쿄</div>
+            <div style="font-size:9px; color:var(--text-muted); font-family:var(--ff-dm);">2024.11</div>
+          </div>
+          <div style="flex-shrink:0; width:70px; height:80px; border-radius:12px; background:var(--card-bg); border:0.5px solid var(--card-border); display:flex; flex-direction:column; justify-content:flex-end; padding:8px; position:relative;">
+            <div style="position:absolute; top:6px; left:6px; font-size:18px;">🌸</div>
+            <div style="font-size:10px; font-weight:500; color:var(--text-primary); font-family:var(--ff-dm);">교토</div>
+            <div style="font-size:9px; color:var(--text-muted); font-family:var(--ff-dm);">2024.04</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:10px;">
+        <div class="section-title">동행 후기</div>
+        <div style="font-size:11px; color:var(--text-secondary); line-height:1.6; border-left:2px solid var(--teal-border); padding-left:10px; margin-bottom:8px; font-family:var(--ff-dm);">"여행 페이스가 잘 맞고 배려심이 넘쳐요. 또 같이 가고 싶어요!"</div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <div class="avatar" style="background:rgba(255,180,80,0.2); color:var(--amber); width:22px; height:22px; font-size:9px; font-family:var(--ff-dm);">민</div>
+          <span style="font-size:10px; color:var(--text-muted); font-family:var(--ff-dm);">김민준 · 오사카 동행</span>
+        </div>
+      </div>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item" onclick="goTo(2)"><div class="nav-icon">⌂</div><div class="nav-text">홈</div></div>
+      <div class="nav-item" onclick="goTo(3)"><div class="nav-icon">✦</div><div class="nav-text">일정</div></div>
+      <div class="nav-item" onclick="goTo(4)"><div class="nav-icon">◎</div><div class="nav-text">동행</div></div>
+      <div class="nav-item" onclick="goTo(6)"><div class="nav-icon">◷</div><div class="nav-text">체크인</div></div>
+      <div class="nav-item active" onclick="goTo(5)"><div class="nav-icon">☻</div><div class="nav-text">프로필</div></div>
+    </div>
+  </div>
+
+  <!-- S6: 체크인 -->
+  <div class="screen" id="s6">
+    <div class="status-bar">
+      <span class="status-time">9:41</span>
+      <div class="status-dot"></div>
+    </div>
+    <div style="padding:8px 20px 4px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
+      <div style="font-family:var(--ff-sora); font-size:16px; font-weight:600; color:var(--text-primary);">여행자 체크인</div>
+      <span class="tag tag-teal" style="font-size:9px;">📍 도쿄</span>
+    </div>
+    <div class="scroll-area" style="padding:10px 20px 8px;">
+      <div class="card" style="margin-bottom:12px; background:rgba(94,232,192,0.05); border-color:var(--teal-border); text-align:center;">
+        <div style="font-size:26px; margin-bottom:6px;">📍</div>
+        <div style="font-size:13px; font-weight:500; color:var(--text-primary); font-family:var(--ff-dm);">지금 도쿄에 있어요!</div>
+        <div style="font-size:11px; color:var(--text-muted); margin-top:4px; font-family:var(--ff-dm);">3월 28일 – 4월 2일 · 같은 도시 여행자와 연결되었어요</div>
+      </div>
+
+      <div class="section-title">지금 도쿄에 있는 여행자 12명</div>
+      <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+        <div class="card" style="display:flex; align-items:center; gap:10px;">
+          <div class="avatar" style="background:rgba(255,120,160,0.2); color:var(--pink); width:36px; height:36px; font-size:14px; font-family:var(--ff-dm);">지</div>
+          <div style="flex:1;">
+            <div style="display:flex; align-items:center; gap:5px;">
+              <span style="font-size:13px; font-weight:500; color:var(--text-primary); font-family:var(--ff-dm);">김지은</span>
+              <span class="badge-v">✓</span>
+            </div>
+            <div style="font-size:10px; color:var(--text-muted); font-family:var(--ff-dm);">3/28–4/2 · 맛집·포토스팟</div>
+          </div>
+          <button class="btn-sm" onclick="goTo(4)">동행 →</button>
+        </div>
+        <div class="card" style="display:flex; align-items:center; gap:10px;">
+          <div class="avatar" style="background:rgba(100,160,255,0.2); color:var(--blue); width:36px; height:36px; font-size:14px; font-family:var(--ff-dm);">수</div>
+          <div style="flex:1;">
+            <div style="display:flex; align-items:center; gap:5px;">
+              <span style="font-size:13px; font-weight:500; color:var(--text-primary); font-family:var(--ff-dm);">박수연</span>
+              <span class="badge-v">✓</span>
+            </div>
+            <div style="font-size:10px; color:var(--text-muted); font-family:var(--ff-dm);">3/29–4/3 · 자연·맛집</div>
+          </div>
+          <button class="btn-sm">동행 →</button>
+        </div>
+        <div class="card" style="display:flex; align-items:center; gap:10px;">
+          <div class="avatar" style="background:rgba(255,180,80,0.2); color:var(--amber); width:36px; height:36px; font-size:14px; font-family:var(--ff-dm);">민</div>
+          <div style="flex:1;">
+            <div style="font-size:13px; font-weight:500; color:var(--text-primary); font-family:var(--ff-dm);">이민서</div>
+            <div style="font-size:10px; color:var(--text-muted); font-family:var(--ff-dm);">3/30–4/4 · 쇼핑·카페</div>
+          </div>
+          <button class="btn-sm">동행 →</button>
+        </div>
+      </div>
+      <button class="btn-ghost" style="font-size:12px; padding:11px;">전체 여행자 보기 (12명)</button>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item" onclick="goTo(2)"><div class="nav-icon">⌂</div><div class="nav-text">홈</div></div>
+      <div class="nav-item" onclick="goTo(3)"><div class="nav-icon">✦</div><div class="nav-text">일정</div></div>
+      <div class="nav-item" onclick="goTo(4)"><div class="nav-icon">◎</div><div class="nav-text">동행</div></div>
+      <div class="nav-item active" onclick="goTo(6)"><div class="nav-icon">◷</div><div class="nav-text">체크인</div></div>
+      <div class="nav-item" onclick="goTo(5)"><div class="nav-icon">☻</div><div class="nav-text">프로필</div></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Thumb nav -->
+<div style="margin-top:20px;">
+  <p class="wm-label" style="margin-bottom:10px; text-align:center;">화면 선택</p>
+  <div class="thumbs">
+    <div class="thumb active" id="t1" onclick="goTo(1)"><div class="thumb-icon">🎯</div><div class="thumb-name">스타일 진단</div></div>
+    <div class="thumb" id="t2" onclick="goTo(2)"><div class="thumb-icon">⌂</div><div class="thumb-name">홈</div></div>
+    <div class="thumb" id="t3" onclick="goTo(3)"><div class="thumb-icon">✦</div><div class="thumb-name">AI 일정</div></div>
+    <div class="thumb" id="t4" onclick="goTo(4)"><div class="thumb-icon">◎</div><div class="thumb-name">동행 매칭</div></div>
+    <div class="thumb" id="t5" onclick="goTo(5)"><div class="thumb-icon">☻</div><div class="thumb-name">프로필</div></div>
+    <div class="thumb" id="t6" onclick="goTo(6)"><div class="thumb-icon">📍</div><div class="thumb-name">체크인</div></div>
+  </div>
+</div>
+
+<script>
+  function goTo(n) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.thumb').forEach(t => t.classList.remove('active'));
+    document.getElementById('s' + n).classList.add('active');
+    document.getElementById('t' + n).classList.add('active');
+  }
+  function sel(el) {
+    const siblings = el.parentElement.querySelectorAll('.card');
+    siblings.forEach(s => s.style.borderColor = 'rgba(255,255,255,0.08)');
+    el.style.borderColor = 'rgba(94,232,192,0.4)';
+  }
+</script>
+</body>
+</html>
